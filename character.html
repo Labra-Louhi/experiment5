@@ -1,0 +1,822 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>角色信息 - Cute Star Combat</title>
+    <style>
+        :root {
+            --primary-color: #6c5ce7;
+            --secondary-color: #fd79a8;
+            --bg-dark: #0a0e29;
+            --bg-medium: #1a1f4b;
+            --text-light: #ffffff;
+            --text-muted: #a29bfe;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial Rounded MT Bold', 'Microsoft YaHei', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, var(--bg-dark) 0%, var(--bg-medium) 50%, var(--bg-dark) 100%);
+            color: var(--text-light);
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* 星空背景 */
+        .stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 3s infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
+
+        /* 返回按钮 */
+        .back-button {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: rgba(var(--primary-color-rgb), 0.3);
+            border: 2px solid var(--primary-color);
+            border-radius: 25px;
+            color: white;
+            padding: 10px 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            z-index: 100;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .back-button:hover {
+            background: rgba(var(--secondary-color-rgb), 0.3);
+            border-color: var(--secondary-color);
+            transform: scale(1.05);
+        }
+
+        /* 页面标题 */
+        .page-title {
+            text-align: center;
+            margin: 60px auto 40px;
+            font-size: 48px;
+            font-weight: bold;
+            background: linear-gradient(135deg, var(--secondary-color), var(--primary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 30px rgba(var(--primary-color-rgb), 0.5);
+        }
+
+        /* 角色容器 */
+        .characters-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 30px;
+            padding: 20px;
+            transition: opacity 0.5s ease;
+        }
+
+        /* 角色卡片 */
+        .character-card {
+            background: rgba(26, 31, 75, 0.8);
+            border-radius: 20px;
+            border: 2px solid rgba(var(--primary-color-rgb), 0.5);
+            padding: 25px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: 0 10px 30px rgba(var(--primary-color-rgb), 0.2);
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            overflow: hidden;
+            cursor: pointer;
+        }
+
+        .character-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, transparent, rgba(var(--primary-color-rgb), 0.1));
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .character-card:hover {
+            transform: translateY(-10px);
+            box-shadow: 0 20px 40px rgba(var(--secondary-color-rgb), 0.3);
+            border-color: var(--secondary-color);
+        }
+
+        .character-card:hover::before {
+            opacity: 1;
+        }
+        
+        /* 选中状态 */
+        .character-card.selected {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(1.2);
+            width: 600px;
+            max-width: 90vw;
+            z-index: 200;
+            box-shadow: 0 0 80px rgba(var(--secondary-color-rgb), 0.7);
+            border-color: var(--secondary-color);
+            animation: cardSelect 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        @keyframes cardSelect {
+            0% { 
+                transform: translate(-50%, -50%) scale(0.9);
+                opacity: 0.8;
+            }
+            100% { 
+                transform: translate(-50%, -50%) scale(1.2);
+                opacity: 1;
+            }
+        }
+
+        /* 其他卡片渐隐 */
+        .characters-container.fade-out .character-card:not(.selected) {
+            opacity: 0.2;
+            transform: scale(0.9);
+            filter: blur(3px);
+            pointer-events: none;
+            transition: all 0.5s ease;
+        }
+
+        /* 取消选择按钮 */
+        .cancel-selection {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, var(--secondary-color), #e84393);
+            border: none;
+            border-radius: 25px;
+            color: white;
+            padding: 15px 35px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            font-size: 18px;
+            z-index: 300;
+            display: none;
+            box-shadow: 0 10px 30px rgba(var(--secondary-color-rgb), 0.5);
+            animation: fadeIn 0.5s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; bottom: 10px; }
+            to { opacity: 1; bottom: 30px; }
+        }
+
+        .cancel-selection:hover {
+            background: linear-gradient(135deg, #e84393, var(--secondary-color));
+            transform: translateX(-50%) scale(1.05);
+            box-shadow: 0 15px 40px rgba(var(--secondary-color-rgb), 0.7);
+        }
+
+        .character-header {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .character-avatar {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--primary-color), var(--secondary-color));
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 40px;
+            box-shadow: 0 0 25px rgba(var(--primary-color-rgb), 0.5);
+            transition: all 0.3s ease;
+        }
+
+        .character-card.selected .character-avatar {
+            transform: scale(1.2);
+            box-shadow: 0 0 40px rgba(var(--secondary-color-rgb), 0.7);
+        }
+
+        .character-name {
+            font-size: 28px;
+            font-weight: bold;
+            color: var(--secondary-color);
+            margin-bottom: 5px;
+            transition: all 0.3s ease;
+        }
+
+        .character-card.selected .character-name {
+            font-size: 36px;
+            text-shadow: 0 0 20px rgba(var(--secondary-color-rgb), 0.5);
+        }
+
+        .character-role {
+            color: var(--text-muted);
+            font-size: 16px;
+        }
+
+        /* 属性 */
+        .character-attributes {
+            margin: 20px 0;
+            flex: 1;
+        }
+
+        .attribute {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .attribute-label {
+            width: 100px;
+            color: var(--text-muted);
+        }
+
+        .attribute-bar {
+            flex: 1;
+            height: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 5px;
+            overflow: hidden;
+            margin: 0 15px;
+        }
+
+        .attribute-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary-color), var(--secondary-color));
+            border-radius: 5px;
+            transition: width 0.5s ease;
+        }
+
+        .attribute-value {
+            width: 60px;
+            text-align: right;
+            font-weight: bold;
+        }
+
+        /* 武器信息 */
+        .weapon-info {
+            background: rgba(10, 14, 41, 0.7);
+            border-radius: 15px;
+            padding: 20px;
+            margin-top: 20px;
+            border: 1px solid var(--primary-color);
+        }
+
+        .weapon-title {
+            color: var(--primary-color);
+            font-size: 18px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .weapon-description {
+            color: var(--text-muted);
+            font-size: 14px;
+            line-height: 1.6;
+        }
+
+        /* 选择按钮 */
+        .select-button {
+            display: block;
+            width: 100%;
+            background: linear-gradient(135deg, var(--primary-color), #a29bfe);
+            border: none;
+            border-radius: 15px;
+            color: white;
+            padding: 15px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+            text-align: center;
+            text-decoration: none;
+            position: relative;
+            z-index: 10;
+            overflow: hidden;
+        }
+
+        .select-button::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+
+        .select-button:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .select-button:hover {
+            background: linear-gradient(135deg, var(--secondary-color), #e84393);
+            transform: scale(1.05);
+            box-shadow: 0 10px 30px rgba(var(--secondary-color-rgb), 0.5);
+        }
+        
+        .character-card.selected .select-button {
+            background: linear-gradient(135deg, var(--secondary-color), #e84393);
+            box-shadow: 0 10px 30px rgba(var(--secondary-color-rgb), 0.5);
+        }
+        
+        /* 选中状态提示 */
+        .selection-status {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(var(--secondary-color-rgb), 0.2);
+            border: 2px solid var(--secondary-color);
+            border-radius: 15px;
+            padding: 15px 25px;
+            font-weight: bold;
+            z-index: 300;
+            display: none;
+            animation: fadeIn 0.5s ease;
+            backdrop-filter: none;
+        }
+
+        .selection-status .selected-character {
+            color: var(--secondary-color);
+            font-size: 20px;
+            margin-left: 10px;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 768px) {
+            .page-title {
+                font-size: 36px;
+                margin: 40px auto 30px;
+            }
+            
+            .characters-container {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            
+            .character-card.selected {
+                width: 95vw;
+                padding: 20px;
+            }
+            
+            .character-header {
+                flex-direction: column;
+                text-align: center;
+                gap: 15px;
+            }
+            
+            .character-avatar {
+                width: 80px;
+                height: 80px;
+                font-size: 32px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 星空背景 -->
+    <div class="stars" id="stars"></div>
+    
+    <!-- 返回按钮 -->
+    <a href="index.html" class="back-button">
+        ← 返回主菜单
+    </a>
+    
+    <!-- 选中状态提示 -->
+    <div class="selection-status" id="selectionStatus">
+        已选择角色: <span class="selected-character" id="selectedCharacterName">未选择</span>
+    </div>
+    
+    <!-- 页面标题 -->
+    <h1 class="page-title">角色信息</h1>
+    
+    <!-- 角色列表 -->
+    <div class="characters-container" id="charactersContainer">
+        <!-- 角色1 -->
+        <div class="character-card" id="character1">
+            <div class="character-header">
+                <div class="character-avatar">⚔️</div>
+                <div>
+                    <h2 class="character-name">星际战士</h2>
+                    <p class="character-role">突击型角色</p>
+                </div>
+            </div>
+            
+            <div class="character-attributes">
+                <div class="attribute">
+                    <span class="attribute-label">攻击力</span>
+                    <div class="attribute-bar">
+                        <div class="attribute-fill" style="width: 85%;"></div>
+                    </div>
+                    <span class="attribute-value">85%</span>
+                </div>
+                <div class="attribute">
+                    <span class="attribute-label">防御力</span>
+                    <div class="attribute-bar">
+                        <div class="attribute-fill" style="width: 60%;"></div>
+                    </div>
+                    <span class="attribute-value">60%</span>
+                </div>
+                <div class="attribute">
+                    <span class="attribute-label">速度</span>
+                    <div class="attribute-bar">
+                        <div class="attribute-fill" style="width: 75%;"></div>
+                    </div>
+                    <span class="attribute-value">75%</span>
+                </div>
+                <div class="attribute">
+                    <span class="attribute-label">能量</span>
+                    <div class="attribute-bar">
+                        <div class="attribute-fill" style="width: 70%;"></div>
+                    </div>
+                    <span class="attribute-value">70%</span>
+                </div>
+            </div>
+            
+            <div class="weapon-info">
+                <div class="weapon-title">
+                    <span>⚡ 主要武器：等离子步枪</span>
+                </div>
+                <p class="weapon-description">
+                    发射高能等离子体，对敌人造成大量伤害。特殊技能：充能射击，可穿透多个目标。
+                </p>
+            </div>
+            
+            <button class="select-button" onclick="selectCharacter(event, '星际战士')">选择此角色</button>
+        </div>
+        
+        <!-- 角色2 -->
+        <div class="character-card" id="character2">
+            <div class="character-header">
+                <div class="character-avatar">🛡️</div>
+                <div>
+                    <h2 class="character-name">防御卫士</h2>
+                    <p class="character-role">防御型角色</p>
+                </div>
+            </div>
+            
+            <div class="character-attributes">
+                <div class="attribute">
+                    <span class="attribute-label">攻击力</span>
+                    <div class="attribute-bar">
+                        <div class="attribute-fill" style="width: 55%;"></div>
+                    </div>
+                    <span class="attribute-value">55%</span>
+                </div>
+                <div class="attribute">
+                    <span class="attribute-label">防御力</span>
+                    <div class="attribute-bar">
+                        <div class="attribute-fill" style="width: 90%;"></div>
+                    </div>
+                    <span class="attribute-value">90%</span>
+                </div>
+                <div class="attribute">
+                    <span class="attribute-label">速度</span>
+                    <div class="attribute-bar">
+                        <div class="attribute-fill" style="width: 50%;"></div>
+                    </div>
+                    <span class="attribute-value">50%</span>
+                </div>
+                <div class="attribute">
+                    <span class="attribute-label">能量</span>
+                    <div class="attribute-bar">
+                        <div class="attribute-fill" style="width: 80%;"></div>
+                    </div>
+                    <span class="attribute-value">80%</span>
+                </div>
+            </div>
+            
+            <div class="weapon-info">
+                <div class="weapon-title">
+                    <span>🛡️ 主要武器：能量护盾</span>
+                </div>
+                <p class="weapon-description">
+                    生成能量护盾保护队友，可吸收大量伤害。特殊技能：护盾冲击，击退周围敌人。
+                </p>
+            </div>
+            
+            <button class="select-button" onclick="selectCharacter(event, '防御卫士')">选择此角色</button>
+        </div>
+        
+        <!-- 角色3 -->
+        <div class="character-card" id="character3">
+            <div class="character-header">
+                <div class="character-avatar">🎯</div>
+                <div>
+                    <h2 class="character-name">狙击精英</h2>
+                    <p class="character-role">远程型角色</p>
+                </div>
+            </div>
+            
+            <div class="character-attributes">
+                <div class="attribute">
+                    <span class="attribute-label">攻击力</span>
+                    <div class="attribute-bar">
+                        <div class="attribute-fill" style="width: 95%;"></div>
+                    </div>
+                    <span class="attribute-value">95%</span>
+                </div>
+                <div class="attribute">
+                    <span class="attribute-label">防御力</span>
+                    <div class="attribute-bar">
+                        <div class="attribute-fill" style="width: 40%;"></div>
+                    </div>
+                    <span class="attribute-value">40%</span>
+                </div>
+                <div class="attribute">
+                    <span class="attribute-label">速度</span>
+                    <div class="attribute-bar">
+                        <div class="attribute-fill" style="width: 65%;"></div>
+                    </div>
+                    <span class="attribute-value">65%</span>
+                </div>
+                <div class="attribute">
+                    <span class="attribute-label">能量</span>
+                    <div class="attribute-bar">
+                        <div class="attribute-fill" style="width: 75%;"></div>
+                    </div>
+                    <span class="attribute-value">75%</span>
+                </div>
+            </div>
+            
+            <div class="weapon-info">
+                <div class="weapon-title">
+                    <span>🎯 主要武器：光子狙击枪</span>
+                </div>
+                <p class="weapon-description">
+                    超远距离精准打击，一击必杀。特殊技能：热能视觉，可看透障碍物发现敌人。
+                </p>
+            </div>
+            
+            <button class="select-button" onclick="selectCharacter(event, '狙击精英')">选择此角色</button>
+        </div>
+    </div>
+    
+    <!-- 取消选择按钮 -->
+    <button class="cancel-selection" id="cancelSelection" onclick="cancelSelection()">取消选择</button>
+
+    <script>
+        // CSS变量支持
+        const primaryColorRGB = '108, 92, 231';
+        const secondaryColorRGB = '253, 121, 168';
+        
+        // 创建星空背景（优化性能）
+        function createStars() {
+            const starsContainer = document.getElementById('stars');
+            const starCount = 80; // 减少星星数量提高性能
+            
+            starsContainer.innerHTML = '';
+            
+            for (let i = 0; i < starCount; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                
+                star.style.left = `${Math.random() * 100}%`;
+                star.style.top = `${Math.random() * 100}%`;
+                star.style.width = star.style.height = `${Math.random() * 2 + 1}px`;
+                star.style.animationDelay = `${Math.random() * 3}s`;
+                star.style.animationDuration = `${2 + Math.random() * 2}s`;
+                
+                starsContainer.appendChild(star);
+            }
+        }
+        
+        // 当前选中的角色
+        let currentSelectedCharacter = null;
+
+        // 选择角色
+        function selectCharacter(event, characterName) {
+            const buttonElement = event.currentTarget;
+            const characterCard = buttonElement.closest('.character-card');
+            
+            // 如果已经选择了这个角色，则取消选择
+            if (characterCard.classList.contains('selected')) {
+                cancelSelection();
+                return;
+            }
+            
+            // 取消之前的选择
+            if (currentSelectedCharacter) {
+                resetPreviousSelection();
+            }
+            
+            // 设置新的选择
+            setNewSelection(characterCard, characterName, buttonElement);
+            
+            // 显示提示信息
+            showSelectionMessage(characterName);
+        }
+        
+        function resetPreviousSelection() {
+            currentSelectedCharacter.classList.remove('selected');
+            const prevButton = currentSelectedCharacter.querySelector('.select-button');
+            if (prevButton) {
+                prevButton.textContent = '选择此角色';
+                prevButton.disabled = false;
+            }
+        }
+        
+        function setNewSelection(card, characterName, button) {
+            card.classList.add('selected');
+            currentSelectedCharacter = card;
+            
+            // 添加渐隐效果到其他卡片
+            const container = document.getElementById('charactersContainer');
+            container.classList.add('fade-out');
+            
+            // 显示取消选择按钮和选中状态提示
+            document.getElementById('cancelSelection').style.display = 'block';
+            const status = document.getElementById('selectionStatus');
+            status.style.display = 'block';
+            document.getElementById('selectedCharacterName').textContent = characterName;
+            
+            // 更新选择按钮
+            button.textContent = '已选择';
+            button.disabled = true;
+            
+            // 存储选择到本地存储
+            try {
+                localStorage.setItem('selectedCharacter', characterName);
+            } catch (e) {
+                console.warn('本地存储不可用');
+            }
+        }
+        
+        // 取消选择
+        function cancelSelection() {
+            if (!currentSelectedCharacter) return;
+            
+            currentSelectedCharacter.classList.remove('selected');
+            document.getElementById('charactersContainer').classList.remove('fade-out');
+            document.getElementById('cancelSelection').style.display = 'none';
+            document.getElementById('selectionStatus').style.display = 'none';
+            
+            const button = currentSelectedCharacter.querySelector('.select-button');
+            if (button) {
+                button.textContent = '选择此角色';
+                button.disabled = false;
+            }
+            
+            currentSelectedCharacter = null;
+            
+            try {
+                localStorage.removeItem('selectedCharacter');
+            } catch (e) {
+                console.warn('清除本地存储失败');
+            }
+        }
+        
+        // 显示选择提示信息
+        function showSelectionMessage(characterName) {
+            const message = document.createElement('div');
+            message.textContent = `已选择角色: ${characterName}`;
+            message.style.cssText = `
+                position: fixed;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                background: rgba(${secondaryColorRGB}, 0.9);
+                color: white;
+                padding: 20px 40px;
+                border-radius: 15px;
+                font-weight: bold;
+                font-size: 24px;
+                z-index: 400;
+                animation: fadeOut 2s forwards;
+                box-shadow: 0 0 50px rgba(${secondaryColorRGB}, 0.7);
+            `;
+            
+            // 添加CSS动画
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes fadeOut {
+                    0% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+                    70% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
+                    100% { opacity: 0; transform: translate(-50%, -50%) scale(0.9); }
+                }
+            `;
+            document.head.appendChild(style);
+            
+            document.body.appendChild(message);
+            
+            // 2秒后移除提示消息
+            setTimeout(() => {
+                message.remove();
+                style.remove();
+            }, 2000);
+        }
+        
+        // 页面初始化
+        function initPage() {
+            createStars();
+            
+            // 检查是否有之前选择的角色
+            try {
+                const savedCharacter = localStorage.getItem('selectedCharacter');
+                if (savedCharacter) {
+                    const characterMap = {
+                        '星际战士': 'character1',
+                        '防御卫士': 'character2',
+                        '狙击精英': 'character3'
+                    };
+                    
+                    const characterId = characterMap[savedCharacter];
+                    if (characterId) {
+                        const characterCard = document.getElementById(characterId);
+                        if (characterCard) {
+                            characterCard.classList.add('selected');
+                            currentSelectedCharacter = characterCard;
+                            
+                            document.getElementById('charactersContainer').classList.add('fade-out');
+                            document.getElementById('cancelSelection').style.display = 'block';
+                            document.getElementById('selectionStatus').style.display = 'block';
+                            document.getElementById('selectedCharacterName').textContent = savedCharacter;
+                            
+                            const button = characterCard.querySelector('.select-button');
+                            if (button) {
+                                button.textContent = '已选择';
+                                button.disabled = true;
+                            }
+                        }
+                    }
+                }
+            } catch (e) {
+                console.warn('无法读取本地存储');
+            }
+            
+            // 点击背景取消选择
+            document.addEventListener('click', (event) => {
+                if (currentSelectedCharacter && 
+                    !event.target.closest('.character-card') && 
+                    !event.target.closest('#cancelSelection') &&
+                    !event.target.closest('.back-button')) {
+                    cancelSelection();
+                }
+            });
+            
+            // 键盘快捷键支持
+            document.addEventListener('keydown', (event) => {
+                if (event.key === 'Escape' && currentSelectedCharacter) {
+                    cancelSelection();
+                }
+            });
+        }
+        
+        // DOM加载完成后初始化
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initPage);
+        } else {
+            initPage();
+        }
+        
+        // 防抖处理窗口大小改变
+        let resizeTimer;
+        window.addEventListener('resize', () => {
+            clearTimeout(resizeTimer);
+            resizeTimer = setTimeout(createStars, 250);
+        });
+    </script>
+</body>
+</html>

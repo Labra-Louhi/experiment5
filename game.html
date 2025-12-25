@@ -1,0 +1,1348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>太空战斗 - Cute Star Combat</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial Rounded MT Bold', 'Microsoft YaHei', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0a0e29 0%, #1a1f4b 50%, #0a0e29 100%);
+            color: white;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 3s infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
+
+        .nebula {
+            position: fixed;
+            border-radius: 50%;
+            filter: blur(60px);
+            opacity: 0.1;
+            z-index: 2;
+        }
+
+        .nebula-1 {
+            width: 400px;
+            height: 400px;
+            background: radial-gradient(circle, #6c5ce7, transparent);
+            top: 20%;
+            left: 10%;
+            animation: float-nebula 20s ease-in-out infinite;
+        }
+
+        .nebula-2 {
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, #fd79a8, transparent);
+            bottom: 15%;
+            right: 10%;
+            animation: float-nebula 25s ease-in-out infinite reverse;
+        }
+
+        @keyframes float-nebula {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            25% { transform: translate(30px, -20px) scale(1.1); }
+            50% { transform: translate(-20px, 30px) scale(0.9); }
+            75% { transform: translate(-30px, -30px) scale(1.05); }
+        }
+
+        /* 游戏容器 */
+        .game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            max-width: 1200px;
+            max-height: 800px;
+            z-index: 10;
+            overflow: hidden;
+            border-radius: 10px;
+            box-shadow: 0 0 50px rgba(108, 92, 231, 0.5);
+        }
+
+        /* 游戏场景 */
+        .game-scene {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at 30% 70%, #1a1f4b, #0a0e29);
+            z-index: 3;
+            overflow: hidden;
+        }
+
+        /* 地面 */
+        .ground {
+            position: absolute;
+            width: 100%;
+            height: 100px;
+            bottom: 0;
+            background: linear-gradient(135deg, #2d3436, #636e72);
+            z-index: 4;
+        }
+
+        .platform {
+            position: absolute;
+            background: linear-gradient(135deg, #3d4446, #737e82);
+            border-radius: 8px;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.5);
+            z-index: 4;
+        }
+
+        /* 玩家角色 */
+        .player {
+            position: absolute;
+            width: 80px;
+            height: 80px;
+            z-index: 10;
+            transition: left 0.1s, top 0.2s;
+            transform-origin: center;
+        }
+
+        .player-body {
+            width: 100%;
+            height: 100%;
+            background-image: url('img/Hero1.png');
+            background-size: contain;
+            background-position: center;
+            background-repeat: no-repeat;
+            position: relative;
+            transition: transform 0.2s;
+            transform-origin: center;
+        }
+
+        /* 无敌状态效果 */
+        .player.invincible .player-body {
+            animation: invincible-blink 0.5s infinite;
+        }
+
+        @keyframes invincible-blink {
+            0%, 50% { opacity: 0.5; }
+            51%, 100% { opacity: 1; }
+        }
+
+        /* 敌人 */
+        .enemy {
+            position: absolute;
+            width: 50px;
+            height: 70px;
+            z-index: 10;
+            transition: left 0.1s;
+        }
+
+        .enemy-body {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #e17055, #d63031);
+            border-radius: 25px 25px 10px 10px;
+            position: relative;
+            box-shadow: 0 0 20px rgba(214, 48, 49, 0.7);
+        }
+
+        .enemy-head {
+            position: absolute;
+            width: 35px;
+            height: 35px;
+            background: linear-gradient(135deg, #e17055, #d63031);
+            border-radius: 50%;
+            top: -15px;
+            left: 7.5px;
+            box-shadow: 0 0 15px rgba(214, 48, 49, 0.5);
+        }
+
+        .enemy-gun {
+            position: absolute;
+            width: 25px;
+            height: 12px;
+            background: #2d3436;
+            top: 15px;
+            left: -20px;
+            border-radius: 5px;
+        }
+
+        .enemy-health-bar {
+            position: absolute;
+            top: -15px;
+            left: 0;
+            width: 100%;
+            height: 5px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .enemy-health-fill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #e17055, #d63031);
+            border-radius: 2px;
+            transition: width 0.3s;
+        }
+
+        /* 子弹 */
+        .bullet {
+            position: absolute;
+            width: 8px;
+            height: 8px;
+            background: #fd79a8;
+            border-radius: 50%;
+            box-shadow: 0 0 10px #fd79a8;
+            z-index: 9;
+            pointer-events: none;
+            transition: left 0.1s, top 0.1s;
+        }
+
+        /* 准心 */
+        .crosshair {
+            position: absolute;
+            width: 30px;
+            height: 30px;
+            border: 2px solid #fd79a8;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+            z-index: 20;
+            box-shadow: 0 0 10px rgba(253, 121, 168, 0.8);
+        }
+
+        .crosshair::before, .crosshair::after {
+            content: '';
+            position: absolute;
+            background: #fd79a8;
+        }
+
+        .crosshair::before {
+            width: 2px;
+            height: 20px;
+            top: 5px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .crosshair::after {
+            width: 20px;
+            height: 2px;
+            left: 5px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        /* UI 元素 */
+        .ui-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 15;
+            pointer-events: none;
+        }
+
+        .ui-container > * {
+            pointer-events: auto;
+        }
+
+        /* 血条 */
+        .health-bar {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            width: 200px;
+            height: 30px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            overflow: hidden;
+        }
+
+        .health-fill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #fd79a8, #e84393);
+            border-radius: 13px;
+            transition: width 0.3s;
+        }
+
+        .health-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-weight: bold;
+            font-size: 14px;
+            text-shadow: 0 0 5px rgba(0, 0, 0, 0.8);
+        }
+
+        /* 设置按钮 */
+        .settings-btn {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            width: 40px;
+            height: 40px;
+            background: rgba(108, 92, 231, 0.3);
+            border: 2px solid #6c5ce7;
+            border-radius: 50%;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transition: all 0.3s ease;
+        }
+
+        .settings-btn:hover {
+            background: rgba(253, 121, 168, 0.3);
+            border-color: #fd79a8;
+            transform: scale(1.1);
+        }
+
+        /* 武器信息 */
+        .weapon-info {
+            position: absolute;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(26, 31, 75, 0.7);
+            border: 2px solid #6c5ce7;
+            border-radius: 15px;
+            padding: 15px;
+            box-shadow: 0 0 20px rgba(108, 92, 231, 0.3);
+            backdrop-filter: blur(5px);
+        }
+
+        .weapon-name {
+            font-size: 18px;
+            color: #fd79a8;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .ammo-display {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .ammo-bar {
+            width: 120px;
+            height: 15px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 7px;
+            overflow: hidden;
+        }
+
+        .ammo-fill {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #6c5ce7, #a29bfe);
+            border-radius: 7px;
+            transition: width 0.3s;
+        }
+
+        .ammo-text {
+            font-size: 16px;
+            font-weight: bold;
+            color: #a29bfe;
+        }
+
+        /* 行星装饰 */
+        .planet {
+            position: absolute;
+            width: 150px;
+            height: 150px;
+            right: 50px;
+            top: 100px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #4a3f8c, #2a235c, #1a1f4b);
+            box-shadow: 
+                0 0 60px rgba(100, 80, 255, 0.8),
+                inset -25px -25px 50px rgba(0, 0, 0, 0.5);
+            z-index: 4;
+            animation: planet-rotate 40s linear infinite;
+        }
+
+        @keyframes planet-rotate {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        /* 小行星 */
+        .asteroid {
+            position: absolute;
+            background: linear-gradient(135deg, #636e72, #2d3436);
+            border-radius: 50%;
+            animation: asteroid-float 15s linear infinite;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.3);
+            z-index: 3;
+        }
+
+        .asteroid-1 {
+            width: 15px;
+            height: 15px;
+            top: 30%;
+            left: 12%;
+            animation-delay: 0s;
+        }
+
+        .asteroid-2 {
+            width: 10px;
+            height: 10px;
+            top: 65%;
+            left: 20%;
+            animation-delay: -5s;
+        }
+
+        .asteroid-3 {
+            width: 18px;
+            height: 18px;
+            top: 45%;
+            left: 85%;
+            animation-delay: -10s;
+        }
+
+        @keyframes asteroid-float {
+            0% { transform: translate(0, 0) rotate(0deg); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translate(120px, 60px) rotate(360deg); opacity: 0; }
+        }
+
+        /* 返回按钮 */
+        .back-button {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(108, 92, 231, 0.3);
+            border: 2px solid #6c5ce7;
+            border-radius: 25px;
+            color: white;
+            padding: 8px 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            text-decoration: none;
+            display: inline-block;
+            text-align: center;
+        }
+
+        .back-button:hover {
+            background: rgba(253, 121, 168, 0.3);
+            border-color: #fd79a8;
+            transform: translateX(-50%) scale(1.05);
+        }
+
+        /* 游戏控制按钮 */
+        .controls-container {
+            position: absolute;
+            bottom: 20px;
+            left: 20px;
+            display: flex;
+            gap: 10px;
+        }
+
+        .control-btn {
+            background: rgba(108, 92, 231, 0.3);
+            border: 2px solid #6c5ce7;
+            border-radius: 10px;
+            color: white;
+            padding: 10px 15px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .control-btn:hover {
+            background: rgba(253, 121, 168, 0.3);
+            border-color: #fd79a8;
+        }
+
+        /* 游戏状态 */
+        .game-status {
+            position: absolute;
+            top: 70px;
+            left: 20px;
+            background: rgba(26, 31, 75, 0.7);
+            border: 2px solid #6c5ce7;
+            border-radius: 15px;
+            padding: 15px;
+            box-shadow: 0 0 20px rgba(108, 92, 231, 0.3);
+            backdrop-filter: blur(5px);
+        }
+
+        .status-title {
+            color: #fd79a8;
+            font-size: 16px;
+            margin-bottom: 10px;
+        }
+
+        .status-info {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            color: #a29bfe;
+        }
+
+        /* 伤害数字 */
+        .damage-number {
+            position: absolute;
+            color: #ff6b6b;
+            font-size: 18px;
+            font-weight: bold;
+            text-shadow: 0 0 5px rgba(255, 107, 107, 0.8);
+            z-index: 11;
+            pointer-events: none;
+            animation: damage-pop 1s ease-out forwards;
+        }
+
+        @keyframes damage-pop {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(-50px); opacity: 0; }
+        }
+
+        /* 控制提示 */
+        .controls-hint {
+            position: absolute;
+            bottom: 80px;
+            left: 20px;
+            background: rgba(26, 31, 75, 0.7);
+            border: 2px solid #6c5ce7;
+            border-radius: 15px;
+            padding: 10px;
+            font-size: 12px;
+            color: #a29bfe;
+        }
+        
+        /* 无敌提示 */
+        .invincible-hint {
+            position: absolute;
+            top: 120px;
+            left: 20px;
+            background: rgba(108, 92, 231, 0.7);
+            border: 2px solid #fd79a8;
+            border-radius: 15px;
+            padding: 10px;
+            font-size: 14px;
+            color: white;
+            animation: invincible-hint-pulse 1s infinite;
+        }
+        
+        @keyframes invincible-hint-pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+    </style>
+</head>
+<body>
+    <!-- 星空背景 -->
+    <div class="stars" id="stars"></div>
+    
+    <!-- 星云背景 -->
+    <div class="nebula nebula-1"></div>
+    <div class="nebula nebula-2"></div>
+    
+    <!-- 游戏容器 -->
+    <div class="game-container">
+        <!-- 游戏场景 -->
+        <div class="game-scene" id="gameScene">
+            <!-- 地形 -->
+            <div class="ground"></div>
+            <div class="platform" id="platform1" style="width: 200px; height: 30px; top: 420px; left: 100px;"></div>
+            <div class="platform" id="platform2" style="width: 180px; height: 30px; top: 320px; left: 850px;"></div>
+            <div class="platform" id="platform3" style="width: 250px; height: 30px; top: 370px; left: 400px;"></div>
+            
+            <!-- 玩家角色 -->
+            <div class="player" id="player">
+                <div class="player-body"></div>
+            </div>
+            
+            <!-- 敌人容器 -->
+            <div id="enemiesContainer"></div>
+            
+            <!-- 行星装饰 -->
+            <div class="planet"></div>
+            
+            <!-- 小行星 -->
+            <div class="asteroid asteroid-1"></div>
+            <div class="asteroid asteroid-2"></div>
+            <div class="asteroid asteroid-3"></div>
+        </div>
+        
+        <!-- UI 元素 -->
+        <div class="ui-container">
+            <!-- 血条 -->
+            <div class="health-bar">
+                <div class="health-fill" id="playerHealthFill"></div>
+                <div class="health-text" id="playerHealthText">生命值: 100%</div>
+            </div>
+            
+            <!-- 无敌提示 -->
+            <div class="invincible-hint" id="invincibleHint" style="display: none;">无敌状态</div>
+            
+            <!-- 游戏状态 -->
+            <div class="game-status">
+                <div class="status-title">游戏状态</div>
+                <div class="status-info">
+                    <div class="status-item">
+                        <span>击杀数:</span>
+                        <span id="killCount">0</span>
+                    </div>
+                    <div class="status-item">
+                        <span>连击:</span>
+                        <span id="comboCount">0</span>
+                    </div>
+                    <div class="status-item">
+                        <span>得分:</span>
+                        <span id="scoreCount">0</span>
+                    </div>
+                    <div class="status-item">
+                        <span>时间:</span>
+                        <span id="gameTimer">00:00</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- 控制提示 -->
+            <div class="controls-hint">
+                <div>控制说明:</div>
+                <div>A/D: 左右移动</div>
+                <div>空格: 跳跃</div>
+                <div>鼠标: 瞄准射击</div>
+            </div>
+            
+            <!-- 设置按钮 -->
+            <button class="settings-btn" id="settingsBtn">⚙️</button>
+            
+            <!-- 武器信息 -->
+            <div class="weapon-info">
+                <div class="weapon-name">等离子步枪</div>
+                <div class="ammo-display">
+                    <div class="ammo-bar">
+                        <div class="ammo-fill" id="ammoFill"></div>
+                    </div>
+                    <div class="ammo-text" id="ammoText">30/360</div>
+                </div>
+            </div>
+            
+            <!-- 返回按钮 -->
+            <a href="index.html" class="back-button">返回主菜单</a>
+            
+            <!-- 游戏控制按钮 -->
+            <div class="controls-container">
+                <button class="control-btn" id="pauseBtn">⏸️ 暂停</button>
+                <button class="control-btn" id="restartBtn">🔄 重新开始</button>
+                <button class="control-btn" id="helpBtn">❓ 帮助</button>
+            </div>
+            
+            <!-- 准心 -->
+            <div class="crosshair" id="crosshair"></div>
+        </div>
+    </div>
+
+    <script>
+        // 游戏状态变量
+        let gameTime = 0;
+        let gameTimerInterval;
+        let gamePaused = false;
+        let bullets = [];
+        let enemies = [];
+        let platforms = [];
+        let keys = {};
+        let gameStarted = false;
+        
+        // 玩家属性
+        let player = {
+            element: null,
+            x: 100,
+            y: 320,
+            width: 80,
+            height: 80,
+            speed: 5,
+            jumpForce: 15,
+            velocityY: 0,
+            isJumping: false,
+            isOnGround: false,
+            health: 100,
+            maxHealth: 100,
+            facingRight: true,
+            damage: 60,
+            ammo: 30,
+            maxAmmo: 30,
+            reloading: false,
+            invincible: true,
+            invincibleTimer: 0
+        };
+        
+        // 敌人属性
+        const enemyTemplate = {
+            width: 50,
+            height: 70,
+            speed: 2,
+            health: 100,
+            maxHealth: 100,
+            patrolRange: 150,
+            direction: 1,
+            startX: 0,
+            damage: 20
+        };
+
+        // 创建星空背景
+        function createStars() {
+            const starsContainer = document.getElementById('stars');
+            const starCount = 150;
+            
+            starsContainer.innerHTML = '';
+            
+            for (let i = 0; i < starCount; i++) {
+                const star = document.createElement('div');
+                star.classList.add('star');
+                
+                const left = Math.random() * 100;
+                const top = Math.random() * 100;
+                const size = Math.random() * 2.5 + 0.5;
+                const delay = Math.random() * 3;
+                const duration = 2 + Math.random() * 2;
+                
+                star.style.left = `${left}%`;
+                star.style.top = `${top}%`;
+                star.style.width = `${size}px`;
+                star.style.height = `${size}px`;
+                star.style.animationDelay = `${delay}s`;
+                star.style.animationDuration = `${duration}s`;
+                
+                starsContainer.appendChild(star);
+            }
+        }
+
+        // 准心跟随鼠标
+        function setupCrosshair() {
+            const crosshair = document.getElementById('crosshair');
+            
+            document.addEventListener('mousemove', (e) => {
+                crosshair.style.left = e.clientX + 'px';
+                crosshair.style.top = e.clientY + 'px';
+            });
+            
+            // 点击射击
+            document.addEventListener('mousedown', (e) => {
+                if (gamePaused || !gameStarted) return;
+                
+                crosshair.style.transform = 'translate(-50%, -50%) scale(0.8)';
+                
+                if (player.ammo > 0 && !player.reloading) {
+                    shootBullet(e.clientX, e.clientY);
+                }
+            });
+            
+            document.addEventListener('mouseup', () => {
+                crosshair.style.transform = 'translate(-50%, -50%) scale(1)';
+            });
+        }
+
+        // 射击子弹
+        function shootBullet(mouseX, mouseY) {
+            if (!gameStarted) return;
+            
+            player.ammo--;
+            updateAmmoDisplay();
+            
+            const playerCenterX = player.x + player.width / 2;
+            const playerCenterY = player.y + player.height / 2;
+            
+            const sceneRect = document.getElementById('gameScene').getBoundingClientRect();
+            const targetX = mouseX - sceneRect.left;
+            const targetY = mouseY - sceneRect.top;
+            
+            const dx = targetX - playerCenterX;
+            const dy = targetY - playerCenterY;
+            const distance = Math.sqrt(dx * dx + dy * dy);
+            
+            const dirX = dx / distance;
+            const dirY = dy / distance;
+            
+            const bullet = {
+                x: playerCenterX,
+                y: playerCenterY,
+                dirX: dirX,
+                dirY: dirY,
+                speed: 15,
+                damage: player.damage,
+                element: document.createElement('div')
+            };
+            
+            bullet.element.className = 'bullet';
+            bullet.element.style.left = bullet.x + 'px';
+            bullet.element.style.top = bullet.y + 'px';
+            
+            document.getElementById('gameScene').appendChild(bullet.element);
+            bullets.push(bullet);
+            
+            if (player.ammo <= 0) {
+                player.reloading = true;
+                setTimeout(() => {
+                    player.ammo = player.maxAmmo;
+                    player.reloading = false;
+                    updateAmmoDisplay();
+                }, 1000);
+            }
+        }
+
+        // 更新子弹位置
+        function updateBullets() {
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                const bullet = bullets[i];
+                
+                bullet.x += bullet.dirX * bullet.speed;
+                bullet.y += bullet.dirY * bullet.speed;
+                
+                bullet.element.style.left = bullet.x + 'px';
+                bullet.element.style.top = bullet.y + 'px';
+                
+                if (bullet.x < 0 || bullet.x > 1200 || bullet.y < 0 || bullet.y > 800) {
+                    bullet.element.remove();
+                    bullets.splice(i, 1);
+                    continue;
+                }
+                
+                // 检查地形碰撞
+                for (const platform of platforms) {
+                    if (checkCollision(bullet.x, bullet.y, 8, 8, platform.x, platform.y, platform.width, platform.height)) {
+                        bullet.element.remove();
+                        bullets.splice(i, 1);
+                        break;
+                    }
+                }
+                
+                // 检查敌人碰撞
+                for (let j = enemies.length - 1; j >= 0; j--) {
+                    const enemy = enemies[j];
+                    
+                    if (checkCollision(bullet.x, bullet.y, 8, 8, enemy.x, enemy.y, enemy.width, enemy.height)) {
+                        enemy.health -= bullet.damage;
+                        updateEnemyHealth(enemy);
+                        showDamageNumber(bullet.x, bullet.y, bullet.damage);
+                        
+                        if (enemy.health <= 0) {
+                            enemy.element.remove();
+                            enemies.splice(j, 1);
+                            updateKillCount();
+                        }
+                        
+                        bullet.element.remove();
+                        bullets.splice(i, 1);
+                        break;
+                    }
+                }
+            }
+        }
+
+        // 创建敌人
+        function createEnemy(id, x, y, direction = 1) {
+            const enemyContainer = document.getElementById('enemiesContainer');
+            
+            const enemyElement = document.createElement('div');
+            enemyElement.className = 'enemy';
+            enemyElement.id = id;
+            enemyElement.style.left = x + 'px';
+            enemyElement.style.top = y + 'px';
+            
+            enemyElement.innerHTML = `
+                <div class="enemy-body">
+                    <div class="enemy-head"></div>
+                    <div class="enemy-gun"></div>
+                </div>
+                <div class="enemy-health-bar">
+                    <div class="enemy-health-fill" id="${id}Health"></div>
+                </div>
+            `;
+            
+            enemyContainer.appendChild(enemyElement);
+            
+            const enemy = {
+                ...enemyTemplate,
+                element: enemyElement,
+                id: id,
+                x: x,
+                y: y,
+                startX: x,
+                direction: direction
+            };
+            
+            enemies.push(enemy);
+            updateEnemyHealth(enemy);
+            
+            return enemy;
+        }
+
+        // 初始化敌人
+        function initEnemies() {
+            document.getElementById('enemiesContainer').innerHTML = '';
+            enemies = [];
+            
+            // 调整敌人初始位置以适应新的地面高度
+            createEnemy('enemy1', 250, 200, 1);
+            createEnemy('enemy2', 600, 200, -1);
+        }
+
+        // 更新敌人
+        function updateEnemies() {
+            if (!gameStarted) return;
+            
+            for (const enemy of enemies) {
+                enemy.x += enemy.speed * enemy.direction;
+                
+                if (enemy.x < enemy.startX - enemy.patrolRange) {
+                    enemy.direction = 1;
+                } else if (enemy.x > enemy.startX + enemy.patrolRange) {
+                    enemy.direction = -1;
+                }
+                
+                enemy.element.style.left = enemy.x + 'px';
+                
+                if (checkCollision(player.x, player.y, player.width, player.height, enemy.x, enemy.y, enemy.width, enemy.height)) {
+                    if (!player.invincible) {
+                        damagePlayer(enemy.damage);
+                    }
+                }
+            }
+        }
+
+        // 更新敌人血条
+        function updateEnemyHealth(enemy) {
+            const healthBar = document.getElementById(enemy.id + 'Health');
+            if (healthBar) {
+                const healthPercent = (enemy.health / enemy.maxHealth) * 100;
+                healthBar.style.width = `${healthPercent}%`;
+            }
+        }
+
+        // 初始化地形
+        function initTerrain() {
+            platforms = [];
+            
+            // 地面
+            const ground = {
+                x: 0,
+                y: 550, // 地面在550位置（顶部）
+                width: 1200,
+                height: 100
+            };
+            
+            platforms.push(ground);
+            
+            // 平台1
+            const platform1 = {
+                x: 100,
+                y: 420, // 对应HTML中的top: 420px
+                width: 200,
+                height: 30,
+                element: document.getElementById('platform1')
+            };
+            
+            // 平台2
+            const platform2 = {
+                x: 850,
+                y: 320, // 对应HTML中的top: 320px
+                width: 180,
+                height: 30,
+                element: document.getElementById('platform2')
+            };
+            
+            // 平台3
+            const platform3 = {
+                x: 400,
+                y: 370, // 对应HTML中的top: 370px
+                width: 250,
+                height: 30,
+                element: document.getElementById('platform3')
+            };
+            
+            platforms.push(platform1, platform2, platform3);
+        }
+
+        // 碰撞检测
+        function checkCollision(x1, y1, w1, h1, x2, y2, w2, h2) {
+            return x1 < x2 + w2 &&
+                   x1 + w1 > x2 &&
+                   y1 < y2 + h2 &&
+                   y1 + h1 > y2;
+        }
+
+        // 玩家移动
+        function updatePlayer() {
+            if (!gameStarted) return;
+            
+            // 更新无敌状态
+            if (player.invincible) {
+                player.invincibleTimer++;
+                if (player.invincibleTimer >= 180) { // 3秒无敌时间
+                    player.invincible = false;
+                    player.element.classList.remove('invincible');
+                    document.getElementById('invincibleHint').style.display = 'none';
+                }
+            }
+            
+            // 重力
+            player.velocityY += 0.8;
+            
+            // 水平移动
+            if (keys['a'] || keys['ArrowLeft']) {
+                player.x -= player.speed;
+                player.facingRight = false;
+            }
+            if (keys['d'] || keys['ArrowRight']) {
+                player.x += player.speed;
+                player.facingRight = true;
+            }
+            
+            // 优化后的跳跃检测
+            let nextY = player.y + player.velocityY;
+            
+            // 检查是否在地面上
+            if (nextY > 550 - player.height) {
+                player.y = 550 - player.height;
+                player.velocityY = 0;
+                player.isJumping = false;
+                player.isOnGround = true;
+            } else {
+                player.isOnGround = false;
+            }
+            
+            // 平台碰撞检测 - 优化后的算法
+            for (const platform of platforms) {
+                // 跳过地面（已经处理过）
+                if (platform.y === 550) continue;
+                
+                // 检查垂直移动碰撞
+                if (player.x + player.width > platform.x &&
+                    player.x < platform.x + platform.width &&
+                    player.y + player.height <= platform.y &&
+                    nextY + player.height >= platform.y) {
+                    
+                    // 从上方落下平台
+                    if (player.velocityY >= 0) {
+                        player.y = platform.y - player.height;
+                        player.velocityY = 0;
+                        player.isJumping = false;
+                        player.isOnGround = true;
+                        nextY = player.y;
+                    }
+                }
+            }
+            
+            // 应用垂直移动
+            player.y = nextY;
+            
+            // 边界检查（防止玩家超出场景）
+            player.x = Math.max(0, Math.min(1200 - player.width, player.x));
+            player.y = Math.max(0, Math.min(550 - player.height, player.y));
+            
+            // 空格键跳跃（只在地面上时允许）
+            if ((keys[' '] || keys['Spacebar']) && player.isOnGround) {
+                player.velocityY = -player.jumpForce;
+                player.isJumping = true;
+                player.isOnGround = false;
+            }
+            
+            // 更新玩家位置
+            player.element.style.left = player.x + 'px';
+            player.element.style.top = player.y + 'px';
+            
+            // 根据方向翻转玩家
+            player.element.style.transform = player.facingRight ? 'scaleX(1)' : 'scaleX(-1)';
+        }
+
+        // 伤害玩家
+        function damagePlayer(damage) {
+            if (gamePaused || !gameStarted || player.invincible) return;
+            
+            player.health -= damage;
+            if (player.health < 0) player.health = 0;
+            
+            updatePlayerHealthDisplay();
+            showDamageNumber(player.x + player.width / 2, player.y, damage);
+            
+            if (player.health <= 0) {
+                gameOver();
+            }
+        }
+
+        // 更新玩家血条
+        function updatePlayerHealthDisplay() {
+            const healthFill = document.getElementById('playerHealthFill');
+            const healthText = document.getElementById('playerHealthText');
+            
+            const healthPercent = (player.health / player.maxHealth) * 100;
+            healthFill.style.width = `${healthPercent}%`;
+            healthText.textContent = `生命值: ${Math.round(healthPercent)}%`;
+        }
+
+        // 更新弹药显示
+        function updateAmmoDisplay() {
+            const ammoFill = document.getElementById('ammoFill');
+            const ammoText = document.getElementById('ammoText');
+            
+            const ammoPercent = (player.ammo / player.maxAmmo) * 100;
+            ammoFill.style.width = `${ammoPercent}%`;
+            ammoText.textContent = `${player.ammo}/${player.maxAmmo * 12}`;
+        }
+
+        // 显示伤害数字
+        function showDamageNumber(x, y, damage) {
+            const damageNumber = document.createElement('div');
+            damageNumber.className = 'damage-number';
+            damageNumber.textContent = `-${damage}`;
+            damageNumber.style.left = x + 'px';
+            damageNumber.style.top = y + 'px';
+            
+            document.getElementById('gameScene').appendChild(damageNumber);
+            
+            setTimeout(() => {
+                damageNumber.remove();
+            }, 1000);
+        }
+
+        // 更新击杀数
+        function updateKillCount() {
+            const killCount = document.getElementById('killCount');
+            const scoreCount = document.getElementById('scoreCount');
+            
+            const kills = parseInt(killCount.textContent) + 1;
+            killCount.textContent = kills;
+            scoreCount.textContent = kills * 100;
+            
+            const comboCount = document.getElementById('comboCount');
+            comboCount.textContent = kills;
+        }
+
+        // 游戏计时器
+        function startGameTimer() {
+            gameTime = 0;
+            gameTimerInterval = setInterval(() => {
+                if (!gamePaused && gameStarted) {
+                    gameTime++;
+                    const minutes = Math.floor(gameTime / 60).toString().padStart(2, '0');
+                    const seconds = (gameTime % 60).toString().padStart(2, '0');
+                    document.getElementById('gameTimer').textContent = `${minutes}:${seconds}`;
+                }
+            }, 1000);
+        }
+
+        // 暂停游戏
+        function pauseGame() {
+            if (!gameStarted) return;
+            
+            gamePaused = !gamePaused;
+            document.getElementById('pauseBtn').textContent = gamePaused ? '▶️ 继续' : '⏸️ 暂停';
+            
+            if (gamePaused) {
+                clearInterval(gameTimerInterval);
+            } else {
+                startGameTimer();
+            }
+        }
+
+        // 重新开始游戏
+        function restartGame() {
+            if (confirm('确定要重新开始游戏吗？当前进度将丢失。')) {
+                gameStarted = true;
+                gamePaused = false;
+                clearInterval(gameTimerInterval);
+                
+                // 重置玩家
+                player.x = 100;
+                player.y = 320;
+                player.velocityY = 0;
+                player.health = 100;
+                player.ammo = 30;
+                player.reloading = false;
+                player.invincible = true;
+                player.invincibleTimer = 0;
+                player.element.classList.add('invincible');
+                
+                document.getElementById('invincibleHint').style.display = 'block';
+                
+                updatePlayerHealthDisplay();
+                updateAmmoDisplay();
+                
+                // 重置子弹
+                bullets.forEach(bullet => {
+                    if (bullet.element && bullet.element.parentNode) {
+                        bullet.element.remove();
+                    }
+                });
+                bullets = [];
+                
+                // 重置敌人
+                initEnemies();
+                
+                // 重置游戏状态
+                document.getElementById('killCount').textContent = '0';
+                document.getElementById('comboCount').textContent = '0';
+                document.getElementById('scoreCount').textContent = '0';
+                document.getElementById('gameTimer').textContent = '00:00';
+                gameTime = 0;
+                
+                startGameTimer();
+                setupKeyboardControls();
+            }
+        }
+
+        // 游戏结束
+        function gameOver() {
+            clearInterval(gameTimerInterval);
+            gamePaused = true;
+            gameStarted = false;
+            
+            alert(`游戏结束！\n\n最终得分: ${document.getElementById('scoreCount').textContent}\n击杀数: ${document.getElementById('killCount').textContent}\n存活时间: ${document.getElementById('gameTimer').textContent}\n\n点击确定重新开始游戏`);
+            
+            restartGame();
+        }
+
+        // 显示帮助
+        function showHelp() {
+            alert(`游戏控制说明：
+            
+🎮 基本操作：
+- A/D 或 ←/→: 左右移动
+- 空格键: 跳跃
+- 移动鼠标: 控制准心
+- 点击鼠标: 射击
+- ESC键: 暂停游戏
+
+🎯 游戏目标：
+- 消灭所有敌人
+- 尽可能获得高分
+
+⚙️ 游戏机制：
+- 玩家生命值: 100
+- 开局有3秒无敌时间
+- 武器伤害: 60
+- 弹夹容量: 30发
+
+💡 提示：
+- 站在高处攻击敌人更安全
+- 注意子弹不能穿透地形
+
+祝你好运，星际战士！`);
+        }
+
+        // 键盘控制
+        function setupKeyboardControls() {
+            document.removeEventListener('keydown', handleKeyDown);
+            document.removeEventListener('keyup', handleKeyUp);
+            
+            function handleKeyDown(e) {
+                keys[e.key.toLowerCase()] = true;
+                
+                if (e.key === 'Escape') {
+                    pauseGame();
+                }
+            }
+            
+            function handleKeyUp(e) {
+                keys[e.key.toLowerCase()] = false;
+            }
+            
+            document.addEventListener('keydown', handleKeyDown);
+            document.addEventListener('keyup', handleKeyUp);
+        }
+
+        // 游戏主循环
+        function gameLoop() {
+            if (gameStarted && !gamePaused) {
+                updatePlayer();
+                updateBullets();
+                updateEnemies();
+            }
+            requestAnimationFrame(gameLoop);
+        }
+
+        // 初始化游戏
+        function initGame() {
+            player.element = document.getElementById('player');
+            
+            initTerrain();
+            initEnemies();
+            setupKeyboardControls();
+            
+            gameLoop();
+            
+            updatePlayerHealthDisplay();
+            updateAmmoDisplay();
+            
+            player.element.classList.add('invincible');
+            document.getElementById('invincibleHint').style.display = 'block';
+            
+            gameStarted = true;
+            
+            setTimeout(() => {
+                if (player.invincible) {
+                    player.invincible = false;
+                    player.element.classList.remove('invincible');
+                    document.getElementById('invincibleHint').style.display = 'none';
+                }
+            }, 3000);
+        }
+
+        // 设置按钮功能
+        document.getElementById('settingsBtn').addEventListener('click', () => {
+            alert('游戏设置\n\n音效: 开启\n音乐: 开启\n画质: 高\n控制: 鼠标+键盘\n灵敏度: 中等');
+        });
+
+        // 绑定按钮事件
+        document.getElementById('pauseBtn').addEventListener('click', pauseGame);
+        document.getElementById('restartBtn').addEventListener('click', restartGame);
+        document.getElementById('helpBtn').addEventListener('click', showHelp);
+
+        // 页面加载完成后初始化
+        window.addEventListener('DOMContentLoaded', function() {
+            createStars();
+            setupCrosshair();
+            startGameTimer();
+            initGame();
+        });
+    </script>
+</body>
+</html>

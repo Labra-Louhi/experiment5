@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>关卡介绍 - Cute Star Combat</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial Rounded MT Bold', 'Microsoft YaHei', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0a0e29 0%, #1a1f4b 50%, #0a0e29 100%);
+            color: white;
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* 星空背景 */
+        .stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 3s infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
+
+        /* 关闭按钮 */
+        .close-button {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: rgba(108, 92, 231, 0.3);
+            border: 2px solid #6c5ce7;
+            border-radius: 25px;
+            color: white;
+            padding: 10px 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            z-index: 100;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .close-button:hover {
+            background: rgba(253, 121, 168, 0.3);
+            border-color: #fd79a8;
+            transform: scale(1.05);
+        }
+
+        /* 页面标题 */
+        .page-title {
+            text-align: center;
+            margin: 60px auto 40px;
+            font-size: 48px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #fd79a8, #6c5ce7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 30px rgba(108, 92, 231, 0.5);
+        }
+
+        /* 关卡介绍容器 */
+        .intro-container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(26, 31, 75, 0.8);
+            border-radius: 20px;
+            border: 2px solid rgba(108, 92, 231, 0.5);
+            padding: 40px;
+            box-shadow: 0 0 30px rgba(108, 92, 231, 0.3);
+        }
+
+        .intro-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .level-title {
+            font-size: 36px;
+            color: #fd79a8;
+            margin-bottom: 10px;
+        }
+
+        .difficulty-badge {
+            display: inline-block;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+
+        .difficulty-easy {
+            background: linear-gradient(135deg, #00b894, #55efc4);
+            color: #2d3436;
+        }
+
+        .intro-section {
+            margin-bottom: 30px;
+        }
+
+        .intro-section h3 {
+            color: #fd79a8;
+            margin-bottom: 15px;
+            font-size: 24px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .story-text {
+            color: #a29bfe;
+            line-height: 1.8;
+            font-size: 16px;
+            background: rgba(10, 14, 41, 0.5);
+            padding: 20px;
+            border-radius: 12px;
+            border-left: 4px solid #6c5ce7;
+        }
+
+        .objectives-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .objectives-list li {
+            color: #a29bfe;
+            padding: 12px 0 12px 35px;
+            position: relative;
+            border-bottom: 1px solid rgba(108, 92, 231, 0.2);
+        }
+
+        .objectives-list li:before {
+            content: "✓";
+            position: absolute;
+            left: 0;
+            color: #00b894;
+            font-weight: bold;
+            font-size: 18px;
+        }
+
+        .tips-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .tip-item {
+            background: rgba(108, 92, 231, 0.1);
+            border-radius: 12px;
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            border: 1px solid rgba(108, 92, 231, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .tip-item:hover {
+            background: rgba(108, 92, 231, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .tip-icon {
+            font-size: 24px;
+            width: 50px;
+            height: 50px;
+            background: rgba(108, 92, 231, 0.2);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .tip-text {
+            color: #a29bfe;
+            font-size: 14px;
+            flex: 1;
+        }
+
+        .rewards-section {
+            margin: 30px 0;
+        }
+
+        .rewards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .reward-card {
+            background: linear-gradient(135deg, rgba(10, 14, 41, 0.8), rgba(26, 31, 75, 0.8));
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            border: 2px solid #6c5ce7;
+            transition: all 0.3s ease;
+        }
+
+        .reward-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 5px 20px rgba(108, 92, 231, 0.4);
+        }
+
+        .reward-icon {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .reward-info {
+            color: #a29bfe;
+        }
+
+        .reward-name {
+            font-size: 14px;
+            opacity: 0.8;
+        }
+
+        .reward-amount {
+            font-size: 22px;
+            font-weight: bold;
+            color: #fd79a8;
+            margin-top: 5px;
+        }
+
+        .reward-type {
+            font-size: 14px;
+            color: #a29bfe;
+            margin-top: 5px;
+        }
+
+        .controls-section {
+            margin: 25px 0;
+        }
+
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .control-item {
+            background: rgba(108, 92, 231, 0.1);
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            border: 1px solid rgba(108, 92, 231, 0.3);
+        }
+
+        .key {
+            background: linear-gradient(135deg, #6c5ce7, #fd79a8);
+            color: white;
+            padding: 8px 15px;
+            border-radius: 8px;
+            font-weight: bold;
+            margin-bottom: 8px;
+            font-size: 18px;
+        }
+
+        .action {
+            color: #a29bfe;
+            font-size: 14px;
+        }
+
+        /* 开始挑战按钮 */
+        .start-challenge-btn {
+            display: block;
+            width: 100%;
+            max-width: 300px;
+            margin: 40px auto 0;
+            background: linear-gradient(135deg, #6c5ce7, #fd79a8);
+            border: none;
+            border-radius: 15px;
+            color: white;
+            padding: 18px 40px;
+            font-size: 20px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            text-decoration: none;
+            box-shadow: 0 5px 20px rgba(108, 92, 231, 0.4);
+        }
+
+        .start-challenge-btn:hover {
+            background: linear-gradient(135deg, #fd79a8, #e84393);
+            transform: scale(1.05);
+            box-shadow: 0 8px 30px rgba(253, 121, 168, 0.5);
+        }
+
+        .footer-note {
+            text-align: center;
+            color: #a29bfe;
+            font-size: 14px;
+            margin-top: 20px;
+            padding: 15px;
+            border-top: 1px solid rgba(108, 92, 231, 0.3);
+        }
+		
+		/* 修复按钮点击问题 */
+		.start-challenge-btn {
+		    position: relative;
+		    z-index: 100;
+		    pointer-events: auto;
+		}
+		
+		.intro-container {
+		    position: relative;
+		    z-index: 10;
+		}
+    </style>
+</head>
+<body>
+    <!-- 星空背景 -->
+    <div class="stars" id="stars"></div>
+    
+    <!-- 关闭按钮 -->
+    <a href="level.html" class="close-button">
+        ← 返回关卡选择
+    </a>
+    
+    <!-- 页面标题 -->
+    <h1 class="page-title">关卡介绍</h1>
+    
+    <!-- 关卡介绍容器 -->
+    <div class="intro-container">
+        <div class="intro-header">
+            <h2 class="level-title">第1关：新手训练营</h2>
+            <div class="difficulty-badge difficulty-easy">简单</div>
+        </div>
+        
+        <div class="intro-section">
+            <h3>📖 关卡背景故事</h3>
+            <div class="story-text">
+                作为星际舰队的新成员，这是你的第一次实战训练。太空军校为你准备了基础训练场，这里环境安全，敌人数量有限。在这里，你将熟悉战舰的基本操作和战斗技巧，学习如何在太空中移动、瞄准和射击。记住，每一次训练都是为未来的星际征战打下坚实基础。祝你好运，新兵！
+            </div>
+        </div>
+        
+        <div class="intro-section">
+            <h3>🎯 任务目标</h3>
+            <ul class="objectives-list">
+                <li>熟悉战舰移动和射击操作</li>
+                <li>消灭10架训练用敌机</li>
+                <li>在3分钟内完成训练</li>
+                <li>保护战舰不受损坏</li>
+                <li>达到80%的命中率</li>
+            </ul>
+        </div>
+        
+        <div class="intro-section">
+            <h3>⚠️ 注意事项</h3>
+            <div class="tips-grid">
+                <div class="tip-item">
+                    <div class="tip-icon">👾</div>
+                    <div class="tip-text">敌机类型：基础训练机</div>
+                </div>
+                <div class="tip-item">
+                    <div class="tip-icon">🎯</div>
+                    <div class="tip-text">建议策略：保持移动，瞄准射击</div>
+                </div>
+                <div class="tip-item">
+                    <div class="tip-icon">💡</div>
+                    <div class="tip-text">关键技巧：预判敌机移动轨迹</div>
+                </div>
+                <div class="tip-item">
+                    <div class="tip-icon">⚠️</div>
+                    <div class="tip-text">危险区域：画面四角易被包围</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="rewards-section">
+            <h3>🏆 通关奖励</h3>
+            <div class="rewards-grid">
+                <div class="reward-card">
+                    <div class="reward-icon">⭐</div>
+                    <div class="reward-info">
+                        <div class="reward-name">经验值</div>
+                        <div class="reward-amount">500</div>
+                    </div>
+                </div>
+                <div class="reward-card">
+                    <div class="reward-icon">💰</div>
+                    <div class="reward-info">
+                        <div class="reward-name">金币</div>
+                        <div class="reward-amount">200</div>
+                    </div>
+                </div>
+                <div class="reward-card">
+                    <div class="reward-icon">🔧</div>
+                    <div class="reward-info">
+                        <div class="reward-name">武器配件</div>
+                        <div class="reward-type">基础型</div>
+                    </div>
+                </div>
+                <div class="reward-card">
+                    <div class="reward-icon">🎖️</div>
+                    <div class="reward-info">
+                        <div class="reward-name">成就徽章</div>
+                        <div class="reward-type">新兵训练</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="controls-section">
+            <h3>🎮 操作说明</h3>
+            <div class="controls-grid">
+                <div class="control-item">
+                    <div class="key">A / ←</div>
+                    <div class="action">向左移动</div>
+                </div>
+                <div class="control-item">
+                    <div class="key">D / →</div>
+                    <div class="action">向右移动</div>
+                </div>
+                <div class="control-item">
+                    <div class="key">空格键</div>
+                    <div class="action">跳跃</div>
+                </div>
+                <div class="control-item">
+                    <div class="key">鼠标点击</div>
+                    <div class="action">发射子弹</div>
+                </div>
+                <div class="control-item">
+                    <div class="key">ESC</div>
+                    <div class="action">暂停游戏</div>
+                </div>
+                <div class="control-item">
+                    <div class="key">P</div>
+                    <div class="action">切换武器</div>
+                </div>
+            </div>
+        </div>
+        
+        <a href="game.html" class="start-challenge-btn" onclick="window.location.href='game.html'; return false;">开始挑战</a>
+        
+        <div class="footer-note">
+            准备好了吗？点击"开始挑战"按钮进入战斗！
+        </div>
+    </div>
+
+    <script>
+        // 创建星空背景
+        function createStars() {
+            const starsContainer = document.getElementById('stars');
+            const starCount = 100;
+            
+            starsContainer.innerHTML = '';
+            
+            for (let i = 0; i < starCount; i++) {
+                const star = document.createElement('div');
+                star.classList.add('star');
+                
+                const left = Math.random() * 100;
+                const top = Math.random() * 100;
+                const size = Math.random() * 2.5 + 0.5;
+                const delay = Math.random() * 3;
+                const duration = 2 + Math.random() * 2;
+                
+                star.style.left = `${left}%`;
+                star.style.top = `${top}%`;
+                star.style.width = `${size}px`;
+                star.style.height = `${size}px`;
+                star.style.animationDelay = `${delay}s`;
+                star.style.animationDuration = `${duration}s`;
+                
+                starsContainer.appendChild(star);
+            }
+        }
+
+        // 页面加载完成后初始化
+        window.addEventListener('DOMContentLoaded', function() {
+            createStars();
+        });
+    </script>
+</body>
+</html>

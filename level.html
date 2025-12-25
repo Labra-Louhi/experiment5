@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>关卡选择 - Cute Star Combat</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Arial Rounded MT Bold', 'Microsoft YaHei', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0a0e29 0%, #1a1f4b 50%, #0a0e29 100%);
+            color: white;
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        /* 星空背景 */
+        .stars {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+        }
+
+        .star {
+            position: absolute;
+            background: white;
+            border-radius: 50%;
+            animation: twinkle 3s infinite;
+        }
+
+        @keyframes twinkle {
+            0%, 100% { opacity: 0.3; transform: scale(1); }
+            50% { opacity: 1; transform: scale(1.2); }
+        }
+
+        /* 返回按钮 */
+        .back-button {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            background: rgba(108, 92, 231, 0.3);
+            border: 2px solid #6c5ce7;
+            border-radius: 25px;
+            color: white;
+            padding: 10px 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+            z-index: 100;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .back-button:hover {
+            background: rgba(253, 121, 168, 0.3);
+            border-color: #fd79a8;
+            transform: scale(1.05);
+        }
+
+        /* 页面标题 */
+        .page-title {
+            text-align: center;
+            margin: 60px auto 40px;
+            font-size: 48px;
+            font-weight: bold;
+            background: linear-gradient(135deg, #fd79a8, #6c5ce7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-shadow: 0 0 30px rgba(108, 92, 231, 0.5);
+        }
+
+        /* 关卡容器 */
+        .levels-container {
+            max-width: 1200px;
+            margin: 0 auto;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 30px;
+            padding: 20px;
+        }
+
+        /* 关卡卡片 */
+        .level-card {
+            background: rgba(26, 31, 75, 0.8);
+            border-radius: 20px;
+            border: 2px solid rgba(108, 92, 231, 0.5);
+            padding: 30px;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 30px rgba(108, 92, 231, 0.3);
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            min-height: 350px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .level-card:hover {
+            transform: translateY(-10px) scale(1.02);
+            box-shadow: 0 0 50px rgba(253, 121, 168, 0.4);
+            border-color: #fd79a8;
+        }
+		
+		.level-card.locked {
+		    opacity: 0.7;
+		    filter: grayscale(0.5);
+		}
+		
+        .level-number {
+            font-size: 32px;
+            font-weight: bold;
+            margin-bottom: 15px;
+            background: linear-gradient(135deg, #fd79a8, #6c5ce7);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .level-name {
+            font-size: 24px;
+            color: #fd79a8;
+            margin-bottom: 15px;
+        }
+
+        .level-difficulty {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 14px;
+            font-weight: bold;
+            margin-bottom: 20px;
+        }
+
+        .difficulty-easy {
+            background: linear-gradient(135deg, #00b894, #55efc4);
+        }
+
+        .difficulty-medium {
+            background: linear-gradient(135deg, #fdcb6e, #ffeaa7);
+            color: #2d3436;
+        }
+
+        .difficulty-hard {
+            background: linear-gradient(135deg, #e17055, #fab1a0);
+        }
+
+        .difficulty-expert {
+            background: linear-gradient(135deg, #d63031, #ff7675);
+        }
+
+        .level-description {
+            color: #a29bfe;
+            font-size: 15px;
+            line-height: 1.6;
+            margin-bottom: 20px;
+            flex-grow: 1;
+        }
+
+        .level-rewards {
+            background: rgba(10, 14, 41, 0.7);
+            border-radius: 10px;
+            padding: 15px;
+            margin: 15px 0;
+            border: 1px solid #6c5ce7;
+        }
+
+        .rewards-title {
+            color: #6c5ce7;
+            font-size: 16px;
+            margin-bottom: 10px;
+            text-align: left;
+        }
+
+        .reward-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin: 8px 0;
+            color: #a29bfe;
+            font-size: 14px;
+        }
+
+        /* 开始按钮 */
+        .start-button {
+            display: block;
+            width: 100%;
+            background: linear-gradient(135deg, #6c5ce7, #a29bfe);
+            border: none;
+            border-radius: 15px;
+            color: white;
+            padding: 15px;
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            text-decoration: none;
+			position: relative;
+			z-index: 10;
+        }
+
+        .start-button:hover {
+            background: linear-gradient(135deg, #fd79a8, #e84393);
+            transform: scale(1.05);
+        }
+
+        .start-button.locked {
+            background: linear-gradient(135deg, #636e72, #2d3436);
+            cursor: not-allowed;
+            opacity: 0.5;
+        }
+
+        .start-button.locked:hover {
+            transform: none;
+            background: linear-gradient(135deg, #636e72, #2d3436);
+        }
+
+        /* 锁定图标 */
+        .lock-icon {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 24px;
+            color: #a29bfe;
+        }
+
+        /* 解锁进度 */
+        .unlock-progress {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .progress-bar {
+            flex-grow: 1;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #6c5ce7, #fd79a8);
+            border-radius: 4px;
+        }
+
+        .progress-text {
+            font-size: 12px;
+            color: #a29bfe;
+        }
+		
+		/* 修复：确保按钮正常交互 */
+		.level-card:not(.locked) {
+		    position: relative;
+		    z-index: 2;
+		}
+		
+		.level-card.locked {
+		    position: relative;
+		    z-index: 1;
+		}
+		
+    </style>
+</head>
+<body>
+    <!-- 星空背景 -->
+    <div class="stars" id="stars"></div>
+    
+    <!-- 返回按钮 -->
+    <a href="index.html" class="back-button">
+        ← 返回主菜单
+    </a>
+    
+    <!-- 页面标题 -->
+    <h1 class="page-title">关卡选择</h1>
+    
+    <!-- 关卡列表 -->
+    <div class="levels-container">
+        <!-- 关卡1 -->
+        <div class="level-card">
+            <div class="level-number">第1关</div>
+            <h3 class="level-name">新手训练营</h3>
+            <div class="level-difficulty difficulty-easy">简单</div>
+            <p class="level-description">
+                在这个基础的训练关卡中，学习游戏的基本操作和战斗技巧。面对少量敌人，熟悉你的武器和移动方式。
+            </p>
+            
+            <div class="level-rewards">
+                <div class="rewards-title">📦 关卡奖励：</div>
+                <div class="reward-item">
+                    <span>⭐</span>
+                    <span>经验值：500</span>
+                </div>
+                <div class="reward-item">
+                    <span>💰</span>
+                    <span>金币：200</span>
+                </div>
+                <div class="reward-item">
+                    <span>🔧</span>
+                    <span>基础武器配件</span>
+                </div>
+            </div>
+            
+            <a href="level1.html" class="start-button">选择关卡</a>
+        </div>
+        
+        <!-- 关卡2 -->
+        <div class="level-card locked">
+            <div class="level-number">第2关</div>
+            <h3 class="level-name">星际战场</h3>
+            <div class="level-difficulty difficulty-medium">中等</div>
+            <p class="level-description">
+                解锁条件：完成前1个关卡。进入真正的星际战场！面对更强大的敌人和更复杂的地形，考验你的战斗策略和反应能力。
+            </p>
+            
+            <div class="level-rewards">
+                <div class="rewards-title">📦 关卡奖励：</div>
+                <div class="reward-item">
+                    <span>⭐</span>
+                    <span>经验值：1000</span>
+                </div>
+                <div class="reward-item">
+                    <span>💰</span>
+                    <span>金币：500</span>
+                </div>
+                <div class="reward-item">
+                    <span>⚡</span>
+                    <span>能量核心</span>
+                </div>
+            </div>
+            
+            <div class="lock-icon">🔒</div>
+            <a href="#" class="start-button locked">需要解锁</a>
+        </div>
+        
+        <!-- 关卡3 -->
+        <div class="level-card locked">
+            <div class="level-number">第3关</div>
+            <h3 class="level-name">深渊要塞</h3>
+            <div class="level-difficulty difficulty-hard">困难</div>
+            <p class="level-description">
+                解锁条件：完成所有前2个关卡。深入敌人的深渊要塞，面对大量精英敌人和BOSS。需要完美的团队配合和精妙的战术。
+            </p>
+            
+            <div class="level-rewards">
+                <div class="rewards-title">📦 关卡奖励：</div>
+                <div class="reward-item">
+                    <span>⭐</span>
+                    <span>经验值：2000</span>
+                </div>
+                <div class="reward-item">
+                    <span>💰</span>
+                    <span>金币：1000</span>
+                </div>
+                <div class="reward-item">
+                    <span>🔮</span>
+                    <span>传奇装备</span>
+                </div>
+            </div>
+            
+            <div class="lock-icon">🔒</div>
+            <a href="#" class="start-button locked">需要解锁</a>
+        </div>
+        
+        <!-- 关卡4 -->
+        <div class="level-card locked">
+            <div class="level-number">第4关</div>
+            <h3 class="level-name">最终决战</h3>
+            <div class="level-difficulty difficulty-expert">专家</div>
+            <p class="level-description">
+                解锁条件：完成所有前3个关卡。与最终BOSS展开决战！这是对你所有技能的终极考验。只有真正的英雄才能获得最终胜利。
+            </p>
+            
+            <div class="level-rewards">
+                <div class="rewards-title">📦 关卡奖励：</div>
+                <div class="reward-item">
+                    <span>⭐</span>
+                    <span>经验值：5000</span>
+                </div>
+                <div class="reward-item">
+                    <span>💰</span>
+                    <span>金币：2500</span>
+                </div>
+                <div class="reward-item">
+                    <span>👑</span>
+                    <span>传奇称号</span>
+                </div>
+            </div>
+            
+            <div class="lock-icon">🔒</div>
+            <a href="#" class="start-button locked">需要解锁</a>
+        </div>
+        
+        <!-- 关卡5 -->
+        <div class="level-card locked">
+            <div class="level-number">第5关</div>
+            <h3 class="level-name">时空裂隙</h3>
+            <div class="level-difficulty difficulty-expert">专家</div>
+            <p class="level-description">
+                解锁条件：完成所有前4个关卡。探索神秘的时空裂隙，面对前所未有的挑战。
+            </p>
+            
+            <div class="level-rewards">
+                <div class="rewards-title">📦 关卡奖励：</div>
+                <div class="reward-item">
+                    <span>⭐</span>
+                    <span>经验值：10000</span>
+                </div>
+                <div class="reward-item">
+                    <span>💰</span>
+                    <span>金币：5000</span>
+                </div>
+                <div class="reward-item">
+                    <span>🌟</span>
+                    <span>终极神器</span>
+                </div>
+            </div>
+            
+            <div class="lock-icon">🔒</div>
+            <a href="#" class="start-button locked">需要解锁</a>
+        </div>
+    </div>
+	
+    <script>
+		// 为按钮添加悬停效果
+		document.addEventListener('DOMContentLoaded', function() {
+		    const startButtons = document.querySelectorAll('.start-button');
+		    
+		    startButtons.forEach(button => {
+		        const card = button.closest('.level-card');
+		        
+		        // 鼠标进入按钮时
+		        button.addEventListener('mouseenter', function() {
+		            if (!card.classList.contains('locked')) {
+		                card.style.transform = 'translateY(-15px) scale(1.05)';
+		                card.style.boxShadow = '0 0 60px rgba(253, 121, 168, 0.6)';
+		                card.style.borderColor = '#fd79a8';
+		            }
+		        });
+		        
+		        // 鼠标离开按钮时
+		        button.addEventListener('mouseleave', function() {
+		            if (!card.classList.contains('locked')) {
+		                card.style.transform = '';
+		                card.style.boxShadow = '';
+		                card.style.borderColor = '';
+		            }
+		        });
+		    });
+		});
+        // 创建星空背景
+        function createStars() {
+            const starsContainer = document.getElementById('stars');
+            const starCount = 100;
+            
+            starsContainer.innerHTML = '';
+            
+            for (let i = 0; i < starCount; i++) {
+                const star = document.createElement('div');
+                star.classList.add('star');
+                
+                const left = Math.random() * 100;
+                const top = Math.random() * 100;
+                const size = Math.random() * 2.5 + 0.5;
+                const delay = Math.random() * 3;
+                const duration = 2 + Math.random() * 2;
+                
+                star.style.left = `${left}%`;
+                star.style.top = `${top}%`;
+                star.style.width = `${size}px`;
+                star.style.height = `${size}px`;
+                star.style.animationDelay = `${delay}s`;
+                star.style.animationDuration = `${duration}s`;
+                
+                starsContainer.appendChild(star);
+            }
+        }
+
+        // 页面加载完成后初始化
+        window.addEventListener('DOMContentLoaded', function() {
+            createStars();
+        });
+    </script>
+</body>
+</html>
